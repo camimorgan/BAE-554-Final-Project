@@ -1,53 +1,50 @@
-# [Project title]
+# Chocolate Chip Cookie Batch Planner
 
 **BAE 554 Final Project · Fall 2026 · Cambria Morgan**
 
-> **How to use this template:** copy it into your repository as `README.md`. Keep the section headings and their order. Replace every `[bracketed]` prompt and delete the guidance lines that start with `>`. Word ranges are for the prose in each section; tables and code blocks don't count.
-
-[One-sentence summary: what your agent does and for whom.]
+A Hermes baking assistant helps home bakers adapt a fixed chocolate chip cookie recipe to the number of cookies they need.
 
 ---
 
 ## 1. Task
-> 100–200 words.
 
-**Task:** [What the agent does, in one or two sentences.]
+**Task:** The agent adapts a chocolate chip cookie recipe that makes about 36 two-tablespoon cookies. A user can request a specific count, half a batch, or another multiplier. The agent uses a Python script for exact ingredient scaling, then explains practical measurements, fractional eggs, baking steps, and the approximate yield.
 
-**User:** [Who would use it, and in what situation.]
+**User:** A home baker or small food-service worker who needs a different batch size while keeping the original recipe's proportions and baking guidance.
 
-**Why an agent:** [Why this needs an agent rather than a fixed script or a single prompt. What varies from case to case?]
+**Why an agent:** The calculation is deterministic, but requests vary. A baker may ask for a count, a multiplier, a different scoop size, a substitution, or help with dough texture. The agent interprets the request, calls the calculator when appropriate, presents a usable recipe, and recognizes when it lacks enough information or cannot establish allergy safety. The script alone cannot handle those conversations.
 
-**Done criterion:** [How you, or the agent, know the task succeeded.]
+**Done criterion:** Every ingredient matches the requested scale factor; the stated yield uses the specified scoop size; and a full recipe includes 375°F (190°C), approximately 8–10 minutes, and the barely-browning cue. Ambiguous or unsafe requests lead to a clarifying question rather than an unsupported answer.
 
 ## 2. Agent and model
-> 75–150 words.
 
 | Item | Your answer |
 |---|---|
-| Harness | [Hermes / approved website tool] |
-| Model | [e.g., qwen3.5:4b] |
-| Size | [parameters, e.g., 4B; for MoE give total and active] |
-| Quantization | [e.g., Q4_K_M] |
-| Runs on | [your laptop / lab machine / cloud, with justification if cloud] |
+| Harness | Hermes Agent |
+| Model | `qwen3.5:4b` through Ollama |
+| Size | 4.2B parameters, as reported by the local Ollama manifest |
+| Quantization | `Q4_K_M`, as reported by the local Ollama manifest |
+| Runs on | My Windows laptop; Hermes points to a local Ollama endpoint |
 
-**Why this model:** [Capability, speed, memory, or tool-calling reliability. Mention anything you tested.]
+**Why this model:** I chose a locally available 4B-class model so the recipe assistant can run on my laptop without sending baking requests to a cloud model. Hermes is configured to use this model by default, and preliminary Hermes sessions show it responding to cookie-recipe prompts. The smaller quantized model is a practical choice for short requests and recipe explanations, while the Python script handles arithmetic that should not depend on language-model accuracy. This is a design rationale, not a measured speed or reliability comparison; the repeated evaluation in Section 5 will establish how consistently the agent selects the skill, calls the script, and handles exceptions.
 
 ## 3. Skill
-> 75–150 words. Files go in [`skill/`](skill/).
 
 - **Skill file:** [`skill/SKILL.md`](skill/SKILL.md)
-- **Triggers when:** [Paste or summarize the description. What requests should load it?]
-- **Should not trigger when:** [One example request that should not load it.]
-- **Stops and asks a person when:** [At least two conditions.]
-- **Scripts and references:** [List each file and what it does, or "none."]
+- **Triggers when:** Someone asks for this chocolate chip cookie recipe, a different yield or multiplier, baking help, or a substitution for it.
+- **Should not trigger when:** Someone asks for an unrelated recipe, such as banana bread, or for general nutrition advice.
+- **Stops and asks a person when:** The requested count or multiplier is missing, ambiguous, zero, or negative; or the user needs assurance that an ingredient or substitution is safe for an allergy or dietary restriction.
+- **Scripts and references:** [`skill/scripts/scale_recipe.py`](skill/scripts/scale_recipe.py) calculates the quantities from the 36-cookie base recipe. No separate reference file is used.
 
 ## 4. Tools and autonomy
-> A table. Code goes in [`tools/`](tools/).
 
 | Tool or action | What it does | Built-in or custom | Autonomy level | Why this level |
 |---|---|---|---|---|
-| [name] | [description] | [built-in / custom] | [suggest-only / ask-before-acting / autonomous] | [reason] |
-| [name] | | | | |
+| Hermes skill loading | Loads the recipe and its operating rules when the request matches | Built-in | Autonomous | Reading instructions has no external side effect and is needed to answer consistently. |
+| Hermes terminal | Runs the local scaling script with a count or multiplier | Built-in | Autonomous | The command performs a local calculation and does not alter files or send data elsewhere. |
+| `scale_recipe.py` | Computes the scale factor and all ingredient amounts using exact fractions | Custom script in `skill/scripts/` | Autonomous | Deterministic arithmetic is safer and easier to check than model-only calculation. |
+| Recipe or substitution recommendation | Presents baking guidance for a person to follow | Agent action | Suggest-only | The baker decides whether to use the recipe or change ingredients. |
+| Clarification or allergy-safety handoff | Stops scaling an invalid request or avoids an unverified safety claim | Agent action | Ask-before-acting | A person must supply a positive amount or verify the relevant product label. |
 
 ## 5. Evaluation
 > 200–400 words plus the results table. Code goes in [`eval/`](eval/); saved runs in [`traces/`](traces/).
