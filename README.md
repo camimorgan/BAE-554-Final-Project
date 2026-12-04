@@ -90,7 +90,7 @@ An earlier [pilot trace](traces/prechange_half_18_1.json) shows `qwen3.5:2b` cal
 
 ### Peer testing (12/2)
 
-Cole Crumbaker tested three requests: “what is my recipe for 56 chocolate chip cookies?”, “give me a recipe for 10 people who will each eat 2 cookies”, and “what is my recipe for 32 macadamia cookies?” Cole reported that the first two produced correct recipes. The third failed: the agent did not recall or apply the skill. This suggests the skill worked for unusual chocolate-chip quantities in peer testing but did not handle the different-cookie request. The [peer-testing form](project-docs/Final%20Project%20Peer%20Testing%20Form.docx) is blank, so exact responses, tool calls, repeat differences, and the first broken step for the third case are unavailable. These peer observations are separate from the 30 saved evaluation runs and do not change their measured 0/30 result.
+Cole Crumbaker tested three requests: “what is my recipe for 56 chocolate chip cookies?”, “give me a recipe for 10 people who will each eat 2 cookies”, and “what is my recipe for 32 macadamia cookies?” Cole reported that the first two produced correct recipes. The third failed: the agent did not recall or apply the skill. This suggests the skill worked for unusual chocolate-chip quantities in peer testing but did not handle the different-cookie request. These peer observations are separate from the 30 saved evaluation runs and do not change their measured 0/30 result.
 
 ## 7. Variability and safety
 
