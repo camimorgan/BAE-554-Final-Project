@@ -24,6 +24,8 @@ Do not use for unrelated recipes or general nutrition advice.
 
 For batch scaling, run `python3 scripts/scale_recipe.py --cookies 18` for a requested yield or `python3 scripts/scale_recipe.py --multiplier 1.5` for a multiplier, from this skill's folder. The script uses only Python's standard library and prints the scaled ingredients and baking reminder. Use its amounts in the response; include the full baking steps above when the user asks for the full recipe. If Python is unavailable, apply the same calculation manually.
 
+This skill and its calculator already exist. For a cookie request, read this skill if needed, run the calculator when scaling, and answer the user directly. Do not create or edit a skill, recipe file, or other persistent artifact to answer a baking question.
+
 ## Stop and ask a person when
 
 - The requested yield or multiplier is missing, ambiguous, zero, or negative. Ask for a positive number before scaling.

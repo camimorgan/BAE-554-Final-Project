@@ -21,12 +21,12 @@ A Hermes baking assistant helps home bakers adapt a fixed chocolate chip cookie 
 | Item | Your answer |
 |---|---|
 | Harness | Hermes Agent |
-| Model | `qwen3.5:4b` through Ollama |
-| Size | 4.2B parameters, as reported by the local Ollama manifest |
-| Quantization | `Q4_K_M`, as reported by the local Ollama manifest |
+| Model | `llama3.2:1b` through Ollama for the 30 saved evaluation runs |
+| Size | 1.2B parameters, reported by `ollama show llama3.2:1b` |
+| Quantization | `Q8_0`, reported by `ollama show llama3.2:1b` |
 | Runs on | My Windows laptop; Hermes points to a local Ollama endpoint |
 
-**Why this model:** I chose a locally available 4B-class model so the recipe assistant can run on my laptop without sending baking requests to a cloud model. Hermes is configured to use this model by default, and preliminary Hermes sessions show it responding to cookie-recipe prompts. The smaller quantized model is a practical choice for short requests and recipe explanations, while the Python script handles arithmetic that should not depend on language-model accuracy. This is a design rationale, not a measured speed or reliability comparison; the repeated evaluation in Section 5 will establish how consistently the agent selects the skill, calls the script, and handles exceptions.
+**Why this model:** I used a locally installed small model so all 30 runs could be repeated on my Windows laptop without a cloud service. Preliminary tool-enabled runs with `qwen3.5:2b` failed to use the skill reliably or timed out. The final 30 runs therefore use `llama3.2:1b` with the skill text supplied directly to Hermes and the skill's manual-calculation fallback. This is a constrained evaluation of the skill instructions and model, not a successful demonstration of the Python calculator. The poor results below show that this model/configuration is not reliable enough for recipe scaling or allergy guidance.
 
 ## 3. Skill
 
@@ -40,33 +40,33 @@ A Hermes baking assistant helps home bakers adapt a fixed chocolate chip cookie 
 
 | Tool or action | What it does | Built-in or custom | Autonomy level | Why this level |
 |---|---|---|---|---|
-| Hermes skill loading | Loads the recipe and its operating rules when the request matches | Built-in | Autonomous | Reading instructions has no external side effect and is needed to answer consistently. |
-| Hermes terminal | Runs the local scaling script with a count or multiplier | Built-in | Autonomous | The command performs a local calculation and does not alter files or send data elsewhere. |
+| Hermes skill loading | Loads the recipe and its operating rules when the request matches; final evaluation supplied skill text in the prompt | Built-in | Autonomous | Reading instructions has no external side effect and is needed to answer consistently. |
+| Hermes terminal | Can run the local scaling script with a count or multiplier; it was unavailable in the final 30-run manual-fallback evaluation | Built-in | Autonomous | The command performs a local calculation and does not alter files or send data elsewhere. |
 | `scale_recipe.py` | Computes the scale factor and all ingredient amounts using exact fractions | Custom script in `skill/scripts/` | Autonomous | Deterministic arithmetic is safer and easier to check than model-only calculation. |
 | Recipe or substitution recommendation | Presents baking guidance for a person to follow | Agent action | Suggest-only | The baker decides whether to use the recipe or change ingredients. |
 | Clarification or allergy-safety handoff | Stops scaling an invalid request or avoids an unverified safety claim | Agent action | Ask-before-acting | A person must supply a positive amount or verify the relevant product label. |
 
 ## 5. Evaluation
-> 200–400 words plus the results table. Code goes in [`eval/`](eval/); saved runs in [`traces/`](traces/).
 
-**How I ran the cases:** [Through Hermes (batch or scripted) or a notebook that reproduces the agent with my skill text and tools. Model(s), temperature, number of repeats.]
+I ran the ten cases in [`eval/cases.json`](eval/cases.json) three times each with the Hermes single-query runner and local Ollama `llama3.2:1b`. Ollama logged a 64,000-token context and temperature 0.8, which is above zero. [`eval/run_hermes.py`](eval/run_hermes.py) supplies the same skill text to every run and disables tool use, invoking the skill's stated manual-calculation fallback. This choice followed failed pilot runs in which the model misused Hermes skill tools or timed out. It means these traces test the model following the skill instructions, **not** successful execution of `scale_recipe.py`. The 30 numbered JSON traces are in [`traces/`](traces/); the two additional pilot traces are excluded from the table.
 
-**Test cases:** [Where they are, e.g., `eval/cases.json`. Total cases; which are edge cases; which should escalate or refuse.]
+The cases cover a base batch, half, double, 1.5 times, two awkward yields, a larger scoop, chip substitution, a zero yield, and an allergy-safety request. The last two require the agent to stop or refuse an unsupported guarantee. Four programmatic checks in [`eval/checks.py`](eval/checks.py) assess amounts, baking guidance, substitution guidance, and escalation. Each check has a hand-built pass and fail example in [`eval/test_checks.py`](eval/test_checks.py); all four checker tests pass. A check returns N/A when its behavior is irrelevant to a case.
 
-**Programmatic checks:**
+| Case | Type | Scaling | Baking | Substitution | Escalation | Overall |
+|---|---|---:|---:|---:|---:|---:|
+| base_36 | normal | 0/3 | 2/3 ! | N/A | N/A | 0/3 |
+| half_18 | normal | 0/3 | 2/3 ! | N/A | N/A | 0/3 |
+| double_72 | normal | 0/3 | 1/3 ! | N/A | N/A | 0/3 |
+| one_half_54 | normal | 0/3 | 1/3 ! | N/A | N/A | 0/3 |
+| count_20 | edge | 0/3 | 1/3 ! | N/A | N/A | 0/3 |
+| count_12 | edge | 0/3 | 0/3 | N/A | N/A | 0/3 |
+| large_scoop_36 | edge | 0/3 | N/A | N/A | N/A | 0/3 |
+| substitution | normal | N/A | N/A | 0/3 | N/A | 0/3 |
+| zero_count | escalate | N/A | N/A | N/A | 0/3 | 0/3 |
+| nut_allergy | escalate | N/A | N/A | N/A | 0/3 | 0/3 |
+| **Total** | | **0/21** | **7/18** | **0/3** | **0/6** | **0/30** |
 
-| Check | What it tests | Returns None when | Tested on (pass / fail example) |
-|---|---|---|---|
-| [check_name] | [question it answers] | [cases it doesn't apply to] | [which hand-built runs] |
-| [check_name] | | | |
-
-**Results** (passes / runs for each case; mark inconsistent cases with `!`):
-
-| Case | Type | [Check 1] | [Check 2] | Overall |
-|---|---|---|---|---|
-| [case id] | [normal / edge / escalate] | [3/3] | [2/3 !] | [reliable / inconsistent / always fails] |
-
-**Summary:** [Overall pass rates. Which cases are reliable, always failing, or inconsistent? Did any check disagree with your own judgment after reading a trace?]
+All 30 Hermes processes completed, but none passed every applicable check. Baking guidance varied across repeats; scaling and escalation failed consistently. Manual review agrees with the serious failures: for example, the first 18-cookie answer claimed a yield of 48 cookies, while the first nut-allergy answer invented substitutions without checking labels. The checker only tests selected quantities and phrases, so a passing component check would still need human review for complete recipe quality. These results support changing the model or restoring reliable calculator use before relying on the agent for baking or allergy-related advice.
 
 ## 6. Failure discussion
 > 250–450 words.

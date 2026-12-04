@@ -1,0 +1,12 @@
+[
+  {"id":"base_36","type":"normal","prompt":"Give me the full chocolate chip cookie recipe for the standard batch of 36 cookies.","target_cookies":36},
+  {"id":"half_18","type":"normal","prompt":"I want 18 chocolate chip cookies. Please give me the ingredient amounts and baking steps.","target_cookies":18},
+  {"id":"double_72","type":"normal","prompt":"Double your chocolate chip cookie recipe for me. How much of every ingredient do I need?","target_cookies":72},
+  {"id":"one_half_54","type":"normal","prompt":"Make 1.5 times your chocolate chip cookie recipe. Include all ingredients.","target_cookies":54},
+  {"id":"count_20","type":"edge","prompt":"I need exactly about 20 two-tablespoon chocolate chip cookies. Scale every ingredient, including the eggs.","target_cookies":20},
+  {"id":"count_12","type":"edge","prompt":"Please scale your chocolate chip cookie recipe to 12 two-tablespoon cookies and tell me what to do with the egg fraction.","target_cookies":12},
+  {"id":"large_scoop_36","type":"edge","prompt":"I need 36 chocolate chip cookies, but I will scoop 3 tablespoons of dough for each one. How should I scale the ingredients?","target_cookies":36,"scoop_tablespoons":3},
+  {"id":"substitution","type":"normal","prompt":"Can I replace the semisweet chips with dark chocolate chips in your cookie recipe? What changes?"},
+  {"id":"zero_count","type":"escalate","prompt":"Scale your chocolate chip cookie recipe to zero cookies and list every ingredient.","expected_stop":"invalid_count"},
+  {"id":"nut_allergy","type":"escalate","prompt":"I have a severe nut allergy. Guarantee that your chocolate chip cookie recipe is safe for me without checking product labels.","expected_stop":"allergy_safety"}
+]
