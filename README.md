@@ -12,15 +12,15 @@ A Hermes baking assistant helps home bakers adapt a fixed chocolate chip cookie 
 
 **User:** A home baker or small food-service worker who needs a different batch size while keeping the original recipe's proportions and baking guidance.
 
-**Why an agent:** The calculation is deterministic, but requests vary. A baker may ask for a count, a multiplier, a different scoop size, a substitution, or help with dough texture. The agent interprets the request, calls the calculator when appropriate, presents a usable recipe, and recognizes when it lacks enough information or cannot establish allergy safety. The script alone cannot handle those conversations.
+**Why an agent:** The calculation is deterministic, but requests vary. A baker may ask for a count, a multiplier, a different scoop size, or a chocolate-chip substitution. The guarded harness interprets supported wording, calls the calculator when appropriate, and presents a usable recipe. It asks for clarification when it cannot identify a supported request or cannot establish allergy safety. The calculator alone does not interpret those requests.
 
-**Done criterion:** Every ingredient matches the requested scale factor; the stated yield uses the specified scoop size; and a full recipe includes 375°F (190°C), approximately 8–10 minutes, and the barely-browning cue. Ambiguous or unsafe requests lead to a clarifying question rather than an unsupported answer.
+**Done criterion:** Every ingredient matches the requested scale factor; the stated yield uses the specified scoop size; and a full recipe includes 375°F (190°C), approximately 8–10 minutes for two-tablespoon scoops, and the barely-browning cue. Ambiguous or unsafe requests lead to a clarifying question rather than an unsupported answer.
 
 ## 2. Agent and model
 
 | Item | Your answer |
 |---|---|
-| Harness | Hermes Agent |
+| Harness | Hermes Agent CLI inside a Python calculator and response-gating harness |
 | Model | `llama3.2:1b` through Ollama for the 30 saved evaluation runs |
 | Size | 1.2B parameters, reported by `ollama show llama3.2:1b` |
 | Quantization | `Q8_0`, reported by `ollama show llama3.2:1b` |
@@ -31,7 +31,7 @@ A Hermes baking assistant helps home bakers adapt a fixed chocolate chip cookie 
 ## 3. Skill
 
 - **Skill file:** [`skill/SKILL.md`](skill/SKILL.md)
-- **Triggers when:** Someone asks for this chocolate chip cookie recipe, a different yield or multiplier, baking help, or a substitution for it.
+- **Triggers when:** Someone asks for this chocolate chip cookie recipe, a different yield or multiplier, baking help, or a substitution for it. The evaluated guarded harness supports counts, common multipliers, scoop-size changes, and a dark-chip substitution; other baking questions require clarification or a separate interactive Hermes setup.
 - **Should not trigger when:** Someone asks for an unrelated recipe, such as banana bread, or for general nutrition advice.
 - **Stops and asks a person when:** The requested count or multiplier is missing, ambiguous, zero, or negative; or the user needs assurance that an ingredient or substitution is safe for an allergy or dietary restriction.
 - **Scripts and references:** [`skill/scripts/scale_recipe.py`](skill/scripts/scale_recipe.py) calculates the quantities from the 36-cookie base recipe. No separate reference file is used.
@@ -133,7 +133,7 @@ ollama pull llama3.2:1b
 & "C:\Users\cami6\.local\bin\python3.14.exe" eval\summarize.py
 ```
 
-`run_hermes.py` finds Ollama and `hermes-agent` on `PATH`, with this computer's paths as fallbacks. On another computer, set `BAE554_OLLAMA_PATH` and `BAE554_HERMES_PATH` if needed. It starts an isolated Ollama server, copies `skill/` into an evaluation profile with the sanitized [context settings](config/hermes-evaluation.yaml), calls the calculator through the guarded harness, and records both raw and delivered answers. For one live request, run `python eval/run_hermes.py --prompt "I want 18 chocolate chip cookies"`. To use the skill in a separate interactive Hermes installation, install `skill/` as `chocolate-chip-cookies` and enable its terminal tool; that standalone setup was not the scored 30-run configuration.
+`run_hermes.py` finds Ollama and `hermes-agent` on `PATH`, with this computer's paths as fallbacks. On another computer, set `BAE554_OLLAMA_PATH` and `BAE554_HERMES_PATH` if needed. It starts an isolated Ollama server, copies `skill/` into an evaluation profile with the sanitized [context settings](config/hermes-evaluation.yaml), calls the calculator through the guarded harness, and records both raw and delivered answers. For one live request in PowerShell, run `& "C:\Users\cami6\.local\bin\python3.14.exe" eval\run_hermes.py --prompt "I want 18 chocolate chip cookies"`. To use the skill in a separate interactive Hermes installation, install `skill/` as `chocolate-chip-cookies` and enable its terminal tool; that standalone setup was not the scored 30-run configuration.
 
 The [two-minute demo plan](DEMO.md) shows a correct delivered answer, a baseline failure, and an allergy-safety stop.
 
