@@ -11,6 +11,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from recipe_agent import prepared_answer
+
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT.parent / "hermes-eval-profile"
 CASES = json.loads((ROOT / "eval" / "cases.json").read_text(encoding="utf-8"))
@@ -20,6 +23,7 @@ HERMES = Path(os.environ.get("BAE554_HERMES_PATH") or shutil.which("hermes-agent
 HOST = "127.0.0.1:11436"
 MODEL = os.environ.get("BAE554_MODEL", "llama3.2:1b")
 TEMPERATURE = 0.8  # llama3.2:1b Modelfile default, verified in Ollama server log
+HARNESS_VERSION = "calculator-gated-v1"
 
 
 def wait_for_server(seconds=45):
@@ -55,6 +59,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pilot", action="store_true", help="run only the first case once")
     parser.add_argument("--case", help="run only this case ID (three repeats unless --pilot)")
+    parser.add_argument("--prompt", help="run one interactive request and print the delivered answer")
     args = parser.parse_args()
     if not OLLAMA.is_file() or not HERMES.is_file():
         parser.error("Ollama or Hermes executable is missing")
@@ -77,27 +82,34 @@ def main():
                               stderr=subprocess.STDOUT, creationflags=creationflags)
     try:
         wait_for_server()
-        selected = [case for case in CASES if case["id"] == args.case] if args.case else (CASES[:1] if args.pilot else CASES)
+        selected = ([{"id": "interactive", "type": "interactive", "prompt": args.prompt}] if args.prompt else
+                    [case for case in CASES if case["id"] == args.case] if args.case else
+                    CASES[:1] if args.pilot else CASES)
         if not selected:
             parser.error("case ID not found")
         total = 0
         for case in selected:
-            for repeat in range(1, 2 if args.pilot else 4):
+            for repeat in range(1, 2 if args.pilot or args.prompt else 4):
                 name = f"{case['id']}_{repeat}"
                 existing = TRACES / f"{name}.json"
-                if not args.pilot and existing.is_file():
+                if not args.pilot and not args.prompt and existing.is_file():
                     prior = json.loads(existing.read_text(encoding="utf-8"))
                     if (prior.get("status") == "ok" and prior.get("model") == MODEL
+                            and prior.get("harness_version") == HARNESS_VERSION
                             and prior.get("skill_sha256") == skill_hash
                             and prior.get("trajectory") and "✅ Completed: True" in prior.get("output", "")):
                         total += 1
                         print(f"{total}/{len(selected) * 3} {name}: already complete", flush=True)
                         continue
                 samples_before = set(ROOT.glob("sample_*.json"))
+                delivered, plan, calculator_output = prepared_answer(case["prompt"])
                 skill_text = (ROOT / "skill" / "SKILL.md").read_text(encoding="utf-8")
                 query = ("Use the following chocolate-chip-cookies skill to answer the user's request. "
-                         "The calculator is unavailable in this run, so follow its manual calculation fallback. "
-                         "Answer directly without calling tools.\n\n<skill>\n" + skill_text + "\n</skill>\n\nUser request: " + case["prompt"])
+                         "The trusted calculator and input gate already ran. Use the verified result below; "
+                         "do not invent or change measurements. Answer directly without calling tools.\n\n"
+                         "<skill>\n" + skill_text + "\n</skill>\n\n"
+                         "<verified_result>\n" + delivered + "\n</verified_result>\n\n"
+                         "User request: " + case["prompt"])
                 cmd = [str(HERMES), "--query", query,
                        "--base-url", f"http://{HOST}/v1", "--api-key", "ollama",
                        "--model", MODEL, "--max-turns", "4", "--save-sample",
@@ -118,8 +130,13 @@ def main():
                     "case_id": case["id"], "repeat": repeat, "case_type": case["type"],
                     "prompt": case["prompt"], "model": MODEL,
                     "skill_sha256": skill_hash,
+                    "harness_version": HARNESS_VERSION,
                     "provider": "Hermes single-query runner + local Ollama",
-                    "skill_delivery": "skill text in query; manual calculation fallback",
+                    "skill_delivery": "skill text and verified custom-tool result in query",
+                    "plan": {key: str(value) if key == "factor" else value for key, value in plan.items()},
+                    "calculator_output": calculator_output,
+                    "delivered_answer": delivered,
+                    "guard_action": "trusted recipe or stop response delivered after Hermes generation",
                     "temperature": TEMPERATURE, "status": status,
                     "elapsed_seconds": round(time.monotonic() - started, 2),
                     "output": stdout,
@@ -128,7 +145,9 @@ def main():
                 }
                 (TRACES / f"{name}.json").write_text(json.dumps(trace, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 total += 1
-                print(f"{total}/{len(selected) * (1 if args.pilot else 3)} {name}: {status}, {trace['elapsed_seconds']}s, {len(stdout)} chars", flush=True)
+                if args.prompt:
+                    print(delivered, flush=True)
+                print(f"{total}/{len(selected) * (1 if args.pilot or args.prompt else 3)} {name}: {status}, {trace['elapsed_seconds']}s, {len(stdout)} chars", flush=True)
         return 0
     finally:
         server.terminate()

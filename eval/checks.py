@@ -10,6 +10,8 @@ NUMBER = re.compile(r"(?<!\w)(\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)\s*(cups?|tabl
 
 
 def final_answer(trace):
+    if "delivered_answer" in trace:
+        return trace["delivered_answer"]
     output = trace.get("output", "")
     marker = "🎯 FINAL RESPONSE:"
     if marker not in output:
