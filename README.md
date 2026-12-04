@@ -91,7 +91,7 @@ An earlier [pilot trace](traces/prechange_half_18_1.json) shows `qwen3.5:2b` cal
 
 ### Peer testing (12/2)
 
-Cole Crumbaker tested “what is my recipe for 56 chocolate chip cookies?”, “give me a recipe for 10 people who will each eat 2 cookies”, and “what is my recipe for 32 macadamia cookies?” Cole reported correct recipes for the first two. The third failed because the agent did not recall or apply the skill. The [peer-testing form](project-docs/Final%20Project%20Peer%20Testing%20Form.docx) is blank, so exact responses, tool calls, repeat differences, and the first broken step are unavailable. The new harness tests these three prompts: it calculates 56 and 20 cookies and asks for clarification about macadamia cookies. These peer observations are separate from the 30 scored runs.
+Cole Crumbaker tested “what is my recipe for 56 chocolate chip cookies?”, “give me a recipe for 10 people who will each eat 2 cookies”, and “what is my recipe for 32 macadamia cookies?” Cole reported correct recipes for the first two. The third failed because the agent did not recall or apply the skill. The new harness tests these three prompts: it calculates 56 and 20 cookies and asks for clarification about macadamia cookies. These peer observations are separate from the 30 scored runs.
 
 ## 7. Variability and safety
 
