@@ -1,0 +1,4 @@
+# Sanitized settings used by the isolated Hermes evaluation profile.
+model:
+  context_length: 64000
+  ollama_num_ctx: 64000

@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT.parent / "hermes-eval-profile"
 CASES = json.loads((ROOT / "eval" / "cases.json").read_text(encoding="utf-8"))
 TRACES = ROOT / "traces"
-OLLAMA = Path(r"C:\Users\cami6\AppData\Local\Programs\Ollama\ollama.exe")
-HERMES = Path(r"C:\Users\cami6\AppData\Local\hermes\installs\f8af115fbffbac6b\environments\da86c817673d49df95507a9fb304bef8\venv\Scripts\hermes-agent.exe")
+OLLAMA = Path(os.environ.get("BAE554_OLLAMA_PATH") or shutil.which("ollama") or r"C:\Users\cami6\AppData\Local\Programs\Ollama\ollama.exe")
+HERMES = Path(os.environ.get("BAE554_HERMES_PATH") or shutil.which("hermes-agent") or r"C:\Users\cami6\AppData\Local\hermes\installs\f8af115fbffbac6b\environments\da86c817673d49df95507a9fb304bef8\venv\Scripts\hermes-agent.exe")
 HOST = "127.0.0.1:11436"
 MODEL = os.environ.get("BAE554_MODEL", "llama3.2:1b")
 TEMPERATURE = 0.8  # llama3.2:1b Modelfile default, verified in Ollama server log
